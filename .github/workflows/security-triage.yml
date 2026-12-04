@@ -39,5 +39,4 @@ jobs:
           fi
 
           gh api "advisories/$ADVISORY_ID" > "$RUNNER_TEMP/echo-advisory.json"
-          NODE_PATH="$RUNNER_TEMP/echo-triage/node_modules" \
-            node scripts/security-triage.cjs "$RUNNER_TEMP/echo-advisory.json" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/security-triage.mjs "$RUNNER_TEMP/echo-advisory.json" "$RUNNER_TEMP/echo-triage" >> "$GITHUB_STEP_SUMMARY"

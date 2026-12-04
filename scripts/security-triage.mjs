@@ -1,7 +1,12 @@
-const { readFileSync } = require("node:fs");
-const semver = require("semver");
+import console from "node:console";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import process from "node:process";
 
-const advisory = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const [, , advisoryPath, toolsDirectory] = process.argv;
+const semver = createRequire(resolve(toolsDirectory, "package.json"))("semver");
+const advisory = JSON.parse(readFileSync(advisoryPath, "utf8"));
 const { packages } = JSON.parse(readFileSync("package-lock.json", "utf8"));
 
 if (!packages || !Array.isArray(advisory.vulnerabilities) || !advisory.ghsa_id) {
