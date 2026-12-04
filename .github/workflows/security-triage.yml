@@ -1,0 +1,42 @@
+name: Security Advisory Triage
+
+on:
+  workflow_dispatch:
+    inputs:
+      advisory_id:
+        description: "GitHub advisory ID (GHSA-xxxx-xxxx-xxxx)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install version comparison tool
+        run: npm install --prefix "$RUNNER_TEMP/echo-triage" --ignore-scripts --no-audit --no-fund --no-package-lock semver@7.7.2
+
+      - name: Compare the advisory against the locked versions
+        env:
+          ADVISORY_ID: ${{ inputs.advisory_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$ADVISORY_ID" =~ ^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$ ]]; then
+            echo 'Enter a valid GitHub advisory ID (GHSA-xxxx-xxxx-xxxx).' >&2
+            exit 1
+          fi
+
+          gh api "advisories/$ADVISORY_ID" > "$RUNNER_TEMP/echo-advisory.json"
+          node scripts/security-triage.mjs "$RUNNER_TEMP/echo-advisory.json" "$RUNNER_TEMP/echo-triage" >> "$GITHUB_STEP_SUMMARY"
