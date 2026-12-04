@@ -22,6 +22,7 @@ const { values } = parseArgs({
     check: { type: "boolean" },
     advisory: { type: "string" },
     repo: { type: "string" },
+    limit: { type: "string", default: "1" },
   },
 });
 const configPath = values.config ?? new URL("projects.json", import.meta.url);
@@ -31,6 +32,10 @@ const state = resolve(
   process.env.ECHO_SECURITY_MONITOR_STATE ?? join(homedir(), ".local/state", "security-monitor"),
 );
 const codexEnv = { ...process.env };
+const reviewLimit = Number(values.limit);
+if (!Number.isSafeInteger(reviewLimit) || reviewLimit < 1) {
+  throw new Error("--limit must be a positive integer.");
+}
 for (const key of [
   "OPENAI_API_KEY",
   "CODEX_API_KEY",
@@ -168,7 +173,7 @@ function inspect(project) {
     const advisory = ghJson(`advisories/${values.advisory}`);
     const report = join(state, project.repository, `manual-${values.advisory}.md`);
     if (!review(project, advisory, report)) console.log(`Previously reviewed: ${report}`);
-    return;
+    return [];
   }
 
   const rows = command("gh", [
@@ -185,26 +190,40 @@ function inspect(project) {
       ["critical", "high"].includes(alert.security_advisory?.severity),
   );
   console.log(`${project.repository}: ${open.length} open, ${urgent.length} High/Critical`);
-  if (values.check) return;
+  if (values.check) return [];
 
-  for (const alert of urgent) {
-    const report = join(state, project.repository, `dependabot-${alert.number}.md`);
+  return urgent
+    .map((alert) => ({
+      project,
+      alert,
+      report: join(state, project.repository, `dependabot-${alert.number}.md`),
+    }))
+    .filter(({ report }) => !existsSync(report));
+}
+
+function inspectAll() {
+  const candidates = [];
+  for (const project of selected) {
+    try {
+      candidates.push(...inspect(project));
+    } catch (error) {
+      process.exitCode = 1;
+      console.error(`${project.repository}: ${error.message}`);
+    }
+  }
+  candidates.sort((a, b) => {
+    const critical = (item) => Number(item.alert.security_advisory.severity === "critical");
+    return (
+      critical(b) - critical(a) ||
+      (b.alert.created_at ?? "").localeCompare(a.alert.created_at ?? "")
+    );
+  });
+  for (const { project, alert, report } of candidates.slice(0, reviewLimit)) {
     try {
       review(project, alert, report);
     } catch (error) {
       process.exitCode = 1;
       console.error(`${project.repository} alert #${alert.number}: ${error.message}`);
-    }
-  }
-}
-
-function inspectAll() {
-  for (const project of selected) {
-    try {
-      inspect(project);
-    } catch (error) {
-      process.exitCode = 1;
-      console.error(`${project.repository}: ${error.message}`);
     }
   }
 }
