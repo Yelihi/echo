@@ -34,6 +34,7 @@ beforeEach(async () => {
     forward: jest.fn(),
     replace: jest.fn(),
     prefetch: jest.fn(),
+    bfcacheId: "test",
   });
 });
 

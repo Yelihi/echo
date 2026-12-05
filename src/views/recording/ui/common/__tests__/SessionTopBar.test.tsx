@@ -14,6 +14,7 @@ it("저장된 문장은 이어갈 수 있음을 설명하고 이탈을 취소할
         back: jest.fn(),
         forward: jest.fn(),
         prefetch: jest.fn(),
+        bfcacheId: "test",
       }}
     >
       <SessionTopBar close backHref="/sessions" current={2} total={10} resumable />
