@@ -9,7 +9,7 @@ const text = z
   .refine((value) => value.trim().length > 0);
 
 const answersSchema = z
-  .record(z.string().max(GRAMMAR_PARTIAL_DRAFT_MAX_LENGTH))
+  .record(z.string(), z.string().max(GRAMMAR_PARTIAL_DRAFT_MAX_LENGTH))
   .superRefine((answers, context) => {
     // 부분 회상은 JSON 초안이며, 나머지 단계는 원문과 같은 길이의 일반 텍스트 답안입니다.
     for (const [key, answer] of Object.entries(answers)) {

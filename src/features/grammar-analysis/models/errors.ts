@@ -35,11 +35,14 @@ export function invalidGrammarOutput(
     | "analysis.response"
     | "analysis.shape"
     | "analysis.content",
-  issues: readonly { code: string; path: (string | number)[] }[],
+  issues: readonly { code: string; path: PropertyKey[] }[],
 ) {
   return new GrammarAnalysisError("INVALID_OUTPUT", {
     stage,
     // 메시지·응답 값·알 수 없는 필드명은 기록하지 않는다.
-    issues: issues.slice(0, 20).map(({ code, path }) => ({ code, path })),
+    issues: issues.slice(0, 20).map(({ code, path }) => ({
+      code,
+      path: path.filter((part) => typeof part !== "symbol"),
+    })),
   });
 }
