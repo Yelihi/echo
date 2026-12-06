@@ -19,6 +19,7 @@ function wrapper({ children }: { children: ReactNode }) {
         back: jest.fn(),
         forward: jest.fn(),
         prefetch: jest.fn(),
+        bfcacheId: "test",
       },
     },
     children,

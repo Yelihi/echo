@@ -20,7 +20,7 @@ export const GenerateFailure: Story = {
     const canvas = within(canvasElement);
 
     await userEvent.click(canvas.getByRole("button", { name: "문장 듣기" }));
-    await expect(canvas.getByRole("alert")).toHaveTextContent("음성 생성에 실패");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("음성을 생성하지 못했습니다.");
     await userEvent.click(canvas.getByRole("button", { name: "음성 다시 생성" }));
     await expect(args.generate).toHaveBeenCalledTimes(2);
   },

@@ -13,6 +13,7 @@ const router = {
   back: jest.fn(),
   forward: jest.fn(),
   prefetch: jest.fn(),
+  bfcacheId: "test",
 };
 const sessionPath = "/role-playing/material/session/session";
 function wrapper({ children }: { children: ReactNode }) {
