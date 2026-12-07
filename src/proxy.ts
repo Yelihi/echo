@@ -24,9 +24,6 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data, error } = await supabase.auth.getClaims();
-  const isAuthenticated = !error && Boolean(data?.claims.sub);
-
   // 로그인을 안 한 상태로 대시보드(/dashboard) 등의 보호된 페이지에 접근할 때
   // NAVIGATION_MENU(widgets/navigation/config/const.ts)의 경로와 일치해야 합니다.
   const protectedRoutes = [
@@ -41,14 +38,25 @@ export async function proxy(request: NextRequest) {
     "/memorization-sessions",
   ];
   const pathname = request.nextUrl.pathname;
+  let redirectPath: string | undefined;
+  if (pathname.startsWith("/login")) {
+    // A revoked session can still have a valid JWT. Check Auth before sending it back to /home.
+    const { data } = await supabase.auth.getUser();
+    if (data.user) redirectPath = "/home";
+  } else {
+    const { data, error } = await supabase.auth.getClaims();
+    if (
+      (error || !data?.claims.sub) &&
+      protectedRoutes.some((route) => pathname.startsWith(route))
+    ) {
+      redirectPath = "/login";
+    }
+  }
+
   let response: NextResponse;
-  if (!isAuthenticated && protectedRoutes.some((route) => pathname.startsWith(route))) {
+  if (redirectPath) {
     const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
-    response = NextResponse.redirect(redirectUrl);
-  } else if (isAuthenticated && pathname.startsWith("/login")) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/home";
+    redirectUrl.pathname = redirectPath;
     response = NextResponse.redirect(redirectUrl);
   } else {
     response = NextResponse.next({ request: { headers: request.headers } });
