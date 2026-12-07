@@ -11,7 +11,7 @@ type SupabaseServerConfig = {
   publishableKey: string;
 };
 
-function getSupabaseServerConfig(): SupabaseServerConfig {
+export function getSupabaseServerConfig(): SupabaseServerConfig {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -40,7 +40,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient<Datab
             cookieStore.set(name, value, options);
           });
         } catch {
-          // Server Components cannot write cookies. Auth proxy setup will handle refreshes in #3.
+          // Server Components cannot write cookies. Proxy handles session refreshes.
         }
       },
     },

@@ -1,22 +1,29 @@
+import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/shared/lib/supabase/server";
+import type { Database } from "@/shared/lib/supabase/database.types";
+import { getSupabaseServerConfig } from "@/shared/lib/supabase/server";
 
 export async function proxy(request: NextRequest) {
-  const response = NextResponse.next({
-    request: {
-      headers: request.headers,
+  const { url, publishableKey } = getSupabaseServerConfig();
+  const authCookies: Parameters<SetAllCookies>[0] = [];
+  const authHeaders = new Headers();
+  const supabase = createServerClient<Database>(url, publishableKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet, headers) {
+        for (const { name, value } of cookiesToSet) {
+          request.cookies.set(name, value);
+        }
+        authCookies.push(...cookiesToSet);
+        for (const [name, value] of Object.entries(headers)) {
+          authHeaders.set(name, value);
+        }
+      },
     },
   });
 
-  // 1. 미들웨어 전용 서버 클라이언트 생성
-  const supabase = await createSupabaseServerClient();
-
-  // 2. 현재 로그인된 유저 정보 요청 (안전한 인증 검사)
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // 3. 가드 조건 설정
   // 로그인을 안 한 상태로 대시보드(/dashboard) 등의 보호된 페이지에 접근할 때
   // NAVIGATION_MENU(widgets/navigation/config/const.ts)의 경로와 일치해야 합니다.
   const protectedRoutes = [
@@ -30,18 +37,35 @@ export async function proxy(request: NextRequest) {
     "/roleplay-sessions",
     "/memorization-sessions",
   ];
-  if (!user && protectedRoutes.some((route) => request.nextUrl.pathname.startsWith(route))) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+  const pathname = request.nextUrl.pathname;
+  let redirectPath: string | undefined;
+  if (pathname.startsWith("/login")) {
+    // A revoked session can still have a valid JWT. Check Auth before sending it back to /home.
+    const { data } = await supabase.auth.getUser();
+    if (data.user) redirectPath = "/home";
+  } else {
+    const { data, error } = await supabase.auth.getClaims();
+    if (
+      (error || !data?.claims.sub) &&
+      protectedRoutes.some((route) => pathname.startsWith(route))
+    ) {
+      redirectPath = "/login";
+    }
   }
 
-  // 이미 로그인된 상태로 로그인 페이지(/login)에 접근할 때 메인이나 대시보드로 리다이렉트
-  if (user && request.nextUrl.pathname.startsWith("/login")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/home";
-    return NextResponse.redirect(url);
+  let response: NextResponse;
+  if (redirectPath) {
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = redirectPath;
+    response = NextResponse.redirect(redirectUrl);
+  } else {
+    response = NextResponse.next({ request: { headers: request.headers } });
   }
+
+  for (const { name, value, options } of authCookies) {
+    response.cookies.set(name, value, options);
+  }
+  authHeaders.forEach((value, name) => response.headers.set(name, value));
 
   return response;
 }
