@@ -17,9 +17,9 @@ insert into public.memorization_sessions (user_id, material_title_snapshot, stat
 select 'cccccccc-1111-4111-8111-111111111111', 'Memo ' || n, 'ready',
   '2026-02-01'::timestamptz + n * interval '1 day' from generate_series(1, 3) n;
 
-insert into public.memorization_sessions (user_id, material_title_snapshot, status)
-values ('cccccccc-2222-4222-8222-222222222222', 'Other owner', 'ready'),
-  ('cccccccc-1111-4111-8111-111111111111', 'Deleted', 'deleted');
+insert into public.memorization_sessions (user_id, material_title_snapshot, status, deleted_at)
+values ('cccccccc-2222-4222-8222-222222222222', 'Other owner', 'ready', null),
+  ('cccccccc-1111-4111-8111-111111111111', 'Deleted', 'deleted', now());
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'cccccccc-1111-4111-8111-111111111111', true);
