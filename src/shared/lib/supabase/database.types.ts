@@ -28,102 +28,6 @@ export type Database = {
   };
   public: {
     Tables: {
-      grammar_exam_feedback: {
-        Row: {
-          session_id: string;
-          question_id: string;
-          owner_id: string;
-          feedback: Json;
-          created_at: string;
-        };
-        Insert: {
-          session_id: string;
-          question_id: string;
-          owner_id: string;
-          feedback: Json;
-          created_at?: string;
-        };
-        Update: { feedback?: Json };
-        Relationships: [];
-      };
-      grammar_sessions: {
-        Row: {
-          id: string;
-          owner_id: string;
-          note_id: string;
-          note_version: number;
-          snapshot: Json;
-          mode: string;
-          status: string;
-          questions: Json;
-          answers: Json;
-          phase: string;
-          question_index: number;
-          version: number;
-          creation_request_id: string;
-          started_at: string;
-          completed_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          owner_id: string;
-          note_id: string;
-          note_version: number;
-          snapshot: Json;
-          mode: string;
-          questions: Json;
-          phase: string;
-          creation_request_id: string;
-          status?: string;
-          answers?: Json;
-          question_index?: number;
-          version?: number;
-          started_at?: string;
-          completed_at?: string | null;
-        };
-        Update: {
-          answers?: Json;
-          phase?: string;
-          question_index?: number;
-          version?: number;
-          status?: string;
-          completed_at?: string | null;
-        };
-        Relationships: [];
-      };
-      grammar_notes: {
-        Row: {
-          id: string;
-          owner_id: string;
-          content: Json;
-          creation_request_id: string;
-          creation_content: Json;
-          version: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          owner_id: string;
-          content: Json;
-          creation_request_id: string;
-          creation_content: Json;
-          version?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          owner_id?: string;
-          content?: Json;
-          creation_request_id?: string;
-          creation_content?: Json;
-          version?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
       accepted_recordings: {
         Row: {
           accepted_at: string;
@@ -1085,21 +989,18 @@ export type Database = {
         Row: {
           created_at: string;
           display_name: string | null;
-          example_difficulty: number;
           id: string;
           updated_at: string;
         };
         Insert: {
           created_at?: string;
           display_name?: string | null;
-          example_difficulty?: number;
           id: string;
           updated_at?: string;
         };
         Update: {
           created_at?: string;
           display_name?: string | null;
-          example_difficulty?: number;
           id?: string;
           updated_at?: string;
         };
@@ -1121,52 +1022,6 @@ export type Database = {
       };
     };
     Functions: {
-      save_grammar_exam_feedback: {
-        Args: { p_session_id: string; p_question_id: string; p_answer: string; p_feedback: Json };
-        Returns: Json;
-      };
-      start_grammar_session: {
-        Args: { p_note_id: string; p_request_id: string; p_mode: string };
-        Returns: Json;
-      };
-      save_grammar_session_answers: {
-        Args: {
-          p_session_id: string;
-          p_expected_version: number;
-          p_answers: Json;
-          p_phase: string;
-          p_question_index: number;
-        };
-        Returns: Json;
-      };
-      complete_grammar_session: {
-        Args: { p_session_id: string; p_expected_version: number };
-        Returns: Json;
-      };
-      list_grammar_session_history: {
-        Args: { p_note_id?: string; p_page?: number; p_page_size?: number };
-        Returns: Json;
-      };
-      set_grammar_exam_prompts: {
-        Args: { p_session_id: string; p_questions: Json };
-        Returns: Json;
-      };
-      is_valid_grammar_note_content: {
-        Args: { p_content: Json };
-        Returns: boolean;
-      };
-      create_grammar_note: {
-        Args: { p_request_id: string; p_content: Json };
-        Returns: Json;
-      };
-      update_grammar_note: {
-        Args: { p_note_id: string; p_expected_version: number; p_content: Json };
-        Returns: Json;
-      };
-      list_grammar_notes: {
-        Args: { p_page?: number; p_page_size?: number; p_query?: string };
-        Returns: Json;
-      };
       update_roleplay_material: {
         Args: { p_material_id: string; p_content: Json };
         Returns: undefined;
