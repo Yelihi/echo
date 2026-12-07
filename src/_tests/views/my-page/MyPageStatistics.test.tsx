@@ -12,14 +12,13 @@ jest.mock("next/cache", () => ({
 }));
 
 type Completion = {
-  kind: "roleplay" | "memorization" | "grammar";
+  kind: "roleplay" | "memorization";
   completedAt: string;
 };
 type WeeklyCount = {
   startsOn: string;
   roleplay: number;
   memorization: number;
-  grammar: number;
 };
 
 function summarize(completions: Completion[], now: Date) {
@@ -41,9 +40,9 @@ describe("my-page practice statistics", () => {
         { kind: "roleplay", completedAt: "2026-09-12T14:59:59.000Z" },
         { kind: "roleplay", completedAt: "2026-09-12T15:00:00.000Z" },
         { kind: "memorization", completedAt: "2026-09-13T15:00:00.000Z" },
-        { kind: "grammar", completedAt: "2026-10-11T15:00:00.000Z" },
-        { kind: "grammar", completedAt: "2026-10-12T03:00:00.000Z" },
-        { kind: "grammar", completedAt: "2026-10-12T03:00:01.000Z" },
+        { kind: "memorization", completedAt: "2026-10-11T15:00:00.000Z" },
+        { kind: "memorization", completedAt: "2026-10-12T03:00:00.000Z" },
+        { kind: "memorization", completedAt: "2026-10-12T03:00:01.000Z" },
       ],
       now,
     );
@@ -52,17 +51,14 @@ describe("my-page practice statistics", () => {
     expect(stats.weeks.find((week) => week.startsOn === "2026-09-07")).toMatchObject({
       roleplay: 1,
       memorization: 0,
-      grammar: 0,
     });
     expect(stats.weeks.find((week) => week.startsOn === "2026-09-14")).toMatchObject({
       roleplay: 0,
       memorization: 1,
-      grammar: 0,
     });
     expect(stats.weeks.find((week) => week.startsOn === "2026-10-12")).toMatchObject({
       roleplay: 0,
-      memorization: 0,
-      grammar: 2,
+      memorization: 2,
     });
   });
 
@@ -70,9 +66,7 @@ describe("my-page practice statistics", () => {
     const stats = summarize([], now);
     expect(stats.total).toBe(0);
     expect(stats.weeks.length).toBeGreaterThan(0);
-    expect(
-      stats.weeks.every((week) => week.roleplay + week.memorization + week.grammar === 0),
-    ).toBe(true);
+    expect(stats.weeks.every((week) => week.roleplay + week.memorization === 0)).toBe(true);
   });
 
   it("빈 통계에는 연습 시작 링크를, 조회 실패에는 알림을 보여준다", async () => {
@@ -88,7 +82,7 @@ describe("my-page practice statistics", () => {
     expect(failed).toContain("통계를 불러오지 못했어요");
   });
 
-  it("shows the sidebar and grammar entry on my-page without recent history", async () => {
+  it("keeps activity links and both remaining practice modes on my-page", async () => {
     const { EditorialShell } = await import("@/widgets/app-shell/ui/EditorialShell");
     const { MyPageView } = await import("@/views/my-page/ui/MyPageView");
     const shell = renderToStaticMarkup(
@@ -101,8 +95,12 @@ describe("my-page practice statistics", () => {
 
     expect(shell).toContain("<aside");
     expect(shell.split("</aside>")[0]).toMatch(/aria-current="page" href="\/my-page"/);
-    expect(shell).toContain('href="/grammar"');
-    expect(content).toContain('href="/grammar"');
+    expect(shell).toContain('href="/sessions"');
+    expect(shell).toContain('href="/recording-management"');
+    expect(shell).not.toContain('href="/grammar"');
+    expect(content).not.toContain('href="/grammar"');
+    expect(content).toContain('href="/role-playing"');
+    expect(content).toContain('href="/sentence-memorization"');
     expect(content).toContain("연습 통계");
     expect(content).not.toContain("최근 학습 기록");
   });
@@ -151,17 +149,16 @@ describe("my-page statistics lookup", () => {
     return { filters, tables, createClient };
   }
 
-  it("uses the same owner and bearer token for all three completed-session reads", async () => {
+  it("uses the same owner and bearer token for both completed-session reads", async () => {
     const { filters, tables, createClient } = await setup();
     const { getPracticeStats } = await import("@/views/my-page/services/server/getPracticeStats");
 
-    await expect(getPracticeStats()).resolves.toMatchObject({ total: 3 });
-    expect(tables).toEqual(["roleplay_sessions", "memorization_sessions", "grammar_sessions"]);
+    await expect(getPracticeStats()).resolves.toMatchObject({ total: 2 });
+    expect(tables).toEqual(["roleplay_sessions", "memorization_sessions"]);
     expect(filters).toEqual(
       expect.arrayContaining([
         { table: "roleplay_sessions", column: "user_id", value: "owner" },
         { table: "memorization_sessions", column: "user_id", value: "owner" },
-        { table: "grammar_sessions", column: "owner_id", value: "owner" },
       ]),
     );
     const { unstable_cache } = await import("next/cache");

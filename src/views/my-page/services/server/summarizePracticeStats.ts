@@ -35,8 +35,7 @@ export function summarizePracticeStats(
     time += dayMs
   ) {
     const startsOn = weekStart(new Date(time).toISOString().slice(0, 10));
-    if (!weeks.has(startsOn))
-      weeks.set(startsOn, { startsOn, roleplay: 0, memorization: 0, grammar: 0 });
+    if (!weeks.has(startsOn)) weeks.set(startsOn, { startsOn, roleplay: 0, memorization: 0 });
   }
 
   let total = 0;

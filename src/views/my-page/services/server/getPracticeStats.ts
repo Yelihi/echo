@@ -36,7 +36,7 @@ export async function getPracticeStats(): Promise<PracticeStats | null> {
       });
       return loadPracticeCompletions(client, owner.id, from, now.toISOString());
     },
-    ["my-page-practice-stats", owner.id, todayKst],
+    ["my-page-practice-stats-v2", owner.id, todayKst],
     { revalidate: 60, tags: [practiceStatsTag(owner.id)] },
   );
 

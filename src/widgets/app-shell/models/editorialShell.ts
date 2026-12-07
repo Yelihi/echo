@@ -8,15 +8,10 @@ export interface EditorialShellProps {
 
 export interface PracticeNavigationProps {
   pathname: string;
-  base: string;
-  mode: string;
+  workspace?: { base: string; mode: string };
   onNavigate?: () => void;
 }
-export interface PracticeMobileMenuProps {
-  pathname: string;
-  base: string;
-  mode: string;
-}
+export type PracticeMobileMenuProps = Omit<PracticeNavigationProps, "onNavigate">;
 export interface EchoWordmarkProps {
   onNavigate?: () => void;
 }

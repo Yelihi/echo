@@ -10,12 +10,7 @@ import type {
 
 const emptyClassName = "flex min-h-41 items-center text-[14px] leading-[1.7] text-practice-subtle";
 
-export function MyPageContent({
-  roleplay,
-  memorization,
-  statistics,
-  difficulty,
-}: MyPageContentProps) {
+export function MyPageContent({ roleplay, memorization, statistics }: MyPageContentProps) {
   return (
     <div className="mx-auto max-w-[1280px] px-13 pt-12 pb-16 max-md:px-5.5 max-md:pt-7 max-md:pb-12">
       <header className="relative border-b border-practice-line pb-9">
@@ -33,14 +28,14 @@ export function MyPageContent({
           녹음 관리 <ArrowRight size={16} aria-hidden />
         </Link>
       </header>
-      <div className="grid grid-cols-3 border-b border-practice-line pt-7.75 pb-8 max-lg:grid-cols-1 max-lg:gap-6">
+      <div className="grid grid-cols-2 border-b border-practice-line pt-7.75 pb-8 max-lg:grid-cols-1 max-lg:gap-6">
         <section aria-labelledby="my-page-roleplay" className="min-w-0 pr-10.5 max-lg:pr-0">
           <SectionHeading id="my-page-roleplay" title="최근 롤플레잉 자료" href="/role-playing" />
           {roleplay}
         </section>
         <section
           aria-labelledby="my-page-memorization"
-          className="min-w-0 border-l border-practice-line px-10.5 max-lg:border-t max-lg:border-l-0 max-lg:px-0 max-lg:pt-6"
+          className="min-w-0 border-l border-practice-line pl-10.5 max-lg:border-t max-lg:border-l-0 max-lg:pl-0 max-lg:pt-6"
         >
           <SectionHeading
             id="my-page-memorization"
@@ -48,13 +43,6 @@ export function MyPageContent({
             href="/sentence-memorization"
           />
           {memorization}
-        </section>
-        <section
-          aria-labelledby="my-page-grammar"
-          className="min-w-0 border-l border-practice-line pl-10.5 max-lg:border-t max-lg:border-l-0 max-lg:pl-0 max-lg:pt-6"
-        >
-          <SectionHeading id="my-page-grammar" title="어법 연습" href="/grammar" />
-          <p className={emptyClassName}>저장한 어법 노트를 살펴보고 연습을 시작해보세요.</p>
         </section>
       </div>
       <section className="pt-7" aria-labelledby="my-page-statistics">
@@ -65,9 +53,6 @@ export function MyPageContent({
           연습 통계
         </h2>
         {statistics}
-      </section>
-      <section className="pt-8" aria-label="개인 설정">
-        {difficulty}
       </section>
     </div>
   );
@@ -181,9 +166,6 @@ export function MyPageStatistics({ stats }: { stats: PracticeStats | null }) {
               <th scope="col" className="py-3 font-medium">
                 문장 암기
               </th>
-              <th scope="col" className="py-3 font-medium">
-                어법 연습
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -194,7 +176,6 @@ export function MyPageStatistics({ stats }: { stats: PracticeStats | null }) {
                 </th>
                 <td className="py-3">{week.roleplay}</td>
                 <td className="py-3">{week.memorization}</td>
-                <td className="py-3">{week.grammar}</td>
               </tr>
             ))}
           </tbody>
