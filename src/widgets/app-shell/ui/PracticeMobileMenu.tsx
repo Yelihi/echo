@@ -4,7 +4,7 @@ import { Dialog } from "radix-ui";
 import { Menu, X } from "lucide-react";
 import type { PracticeMobileMenuProps } from "../models/editorialShell";
 import { PracticeNavigation } from "./PracticeNavigation";
-export function PracticeMobileMenu({ pathname, base, mode }: PracticeMobileMenuProps) {
+export function PracticeMobileMenu({ pathname, workspace }: PracticeMobileMenuProps) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -29,8 +29,7 @@ export function PracticeMobileMenu({ pathname, base, mode }: PracticeMobileMenuP
           </Dialog.Close>
           <PracticeNavigation
             pathname={pathname}
-            base={base}
-            mode={mode}
+            workspace={workspace}
             onNavigate={() => setOpen(false)}
           />
         </Dialog.Content>

@@ -13,8 +13,7 @@ export function EditorialShell({ children, initials, pathname }: EditorialShellP
   const { inPractice, base, mode, page } = getShellRoute(pathname);
   const isMyPage = pathname === "/my-page";
   const showSidebar = inPractice || isMyPage;
-  const navigationBase = isMyPage ? "/grammar" : base;
-  const navigationMode = isMyPage ? "어법 연습" : mode;
+  const workspace = inPractice ? { base, mode } : undefined;
   return (
     <div
       className="group/shell min-h-svh bg-white text-practice-ink data-practice:bg-practice-canvas [--color-brand:var(--color-practice-accent)] [--color-brand-hover:var(--color-practice-accent-hover)] [--color-control-line:var(--color-practice-input-line)] [--radius-control:8px] [--radius-card:14px] [--radius-panel:12px] [--text-display:clamp(2rem,3vw,2.75rem)] [--text-display--font-weight:500] [&_[data-slot=page-container]]:max-w-[1440px] [&_[data-slot=page-container]]:p-11 max-lg:[&_[data-slot=page-container]]:px-7 max-lg:[&_[data-slot=page-container]]:py-8 max-compact:[&_[data-slot=page-container]]:px-5 max-compact:[&_[data-slot=page-container]]:py-7 [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-practice-focus [&_button:focus-visible]:outline-2 [&_button:focus-visible]:outline-offset-4 [&_button:focus-visible]:outline-practice-focus"
@@ -28,7 +27,7 @@ export function EditorialShell({ children, initials, pathname }: EditorialShellP
       </a>
       {showSidebar && (
         <aside className="fixed inset-y-0 left-0 z-30 flex w-54 flex-col border-r border-practice-line bg-white px-6 py-9 max-lg:hidden">
-          <PracticeNavigation pathname={pathname} base={navigationBase} mode={navigationMode} />
+          <PracticeNavigation pathname={pathname} workspace={workspace} />
         </aside>
       )}
       <div className="lg:group-data-practice/shell:ml-54">
@@ -37,10 +36,14 @@ export function EditorialShell({ children, initials, pathname }: EditorialShellP
         >
           {showSidebar ? (
             <>
-              <PracticeMobileMenu pathname={pathname} base={navigationBase} mode={navigationMode} />
+              <PracticeMobileMenu pathname={pathname} workspace={workspace} />
               <div className="flex items-center gap-3 text-[12px] text-practice-muted [&>span:last-child]:text-practice-body max-compact:hidden">
-                <span>{navigationMode}</span>
-                <span aria-hidden>/</span>
+                {workspace && (
+                  <>
+                    <span>{workspace.mode}</span>
+                    <span aria-hidden>/</span>
+                  </>
+                )}
                 <span>{isMyPage ? "마이페이지" : page}</span>
               </div>
             </>

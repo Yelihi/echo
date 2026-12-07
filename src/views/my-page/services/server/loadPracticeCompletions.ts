@@ -8,23 +8,7 @@ import { PracticeStatsLoadError } from "../../models/errors";
 const sources: readonly PracticeCompletionSource[] = [
   { kind: "roleplay", table: "roleplay_sessions" },
   { kind: "memorization", table: "memorization_sessions" },
-  { kind: "grammar", table: "grammar_sessions" },
 ];
-
-function ownerQuery(
-  client: SupabaseClient<Database>,
-  source: PracticeCompletionSource,
-  ownerId: string,
-) {
-  switch (source.table) {
-    case "roleplay_sessions":
-      return client.from("roleplay_sessions").select("id,completed_at").eq("user_id", ownerId);
-    case "memorization_sessions":
-      return client.from("memorization_sessions").select("id,completed_at").eq("user_id", ownerId);
-    case "grammar_sessions":
-      return client.from("grammar_sessions").select("id,completed_at").eq("owner_id", ownerId);
-  }
-}
 
 export async function loadPracticeCompletions(
   client: SupabaseClient<Database>,
@@ -36,7 +20,10 @@ export async function loadPracticeCompletions(
     sources.map(async (source) => {
       const completions: PracticeCompletion[] = [];
       for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await ownerQuery(client, source, ownerId)
+        const { data, error } = await client
+          .from(source.table)
+          .select("id,completed_at")
+          .eq("user_id", ownerId)
           .eq("status", "completed")
           .gte("completed_at", from)
           .lte("completed_at", to)

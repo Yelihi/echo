@@ -4,7 +4,7 @@ import { PracticeMobileMenu } from "@/widgets/app-shell/ui/PracticeMobileMenu";
 const meta = {
   title: "widgets/app-shell/ui/PracticeMobileMenu",
   component: PracticeMobileMenu,
-  args: { pathname: "/role-playing/new", base: "/role-playing", mode: "롤플레잉" },
+  args: { pathname: "/role-playing/new", workspace: { base: "/role-playing", mode: "롤플레잉" } },
   decorators: [
     (Story) => (
       <div className="p-6 [&>button]:grid">
