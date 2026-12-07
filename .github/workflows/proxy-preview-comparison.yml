@@ -1,49 +1,51 @@
-name: Echo Proxy Preview access check
+name: Echo Proxy Preview permission audit
 on:
   push:
     branches: [feature/proxy-preview-runner]
 permissions:
   contents: read
 jobs:
-  access:
+  permissions:
     runs-on: ubuntu-latest
     steps:
-      - name: Check existing CI access without changing project settings
+      - name: Check current access using read-only requests
         env:
+          GH_TOKEN: ${{ github.token }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          ECHO_PREVIEW_TEST_EMAIL: ${{ secrets.ECHO_PREVIEW_TEST_EMAIL }}
-          ECHO_PREVIEW_TEST_PASSWORD: ${{ secrets.ECHO_PREVIEW_TEST_PASSWORD }}
-          SUPABASE_TEST_EMAIL: ${{ secrets.SUPABASE_TEST_EMAIL }}
-          SUPABASE_TEST_PASSWORD: ${{ secrets.SUPABASE_TEST_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           node --input-type=module <<'JS'
           const env = process.env;
-          const testCredentials = Boolean(
-            (env.ECHO_PREVIEW_TEST_EMAIL && env.ECHO_PREVIEW_TEST_PASSWORD) ||
-            (env.SUPABASE_TEST_EMAIL && env.SUPABASE_TEST_PASSWORD)
-          );
-          console.log(`Dedicated Echo test credentials configured: ${testCredentials}`);
-          const projectUrl = new URL(`/v9/projects/${encodeURIComponent(env.VERCEL_PROJECT_ID)}`, 'https://api.vercel.com');
-          if (env.VERCEL_ORG_ID.startsWith('team_')) projectUrl.searchParams.set('teamId', env.VERCEL_ORG_ID);
-          const projectResponse = await fetch(projectUrl, {headers: {authorization: `Bearer ${env.VERCEL_TOKEN}`}});
-          console.log(`Vercel project read status: ${projectResponse.status}`);
-          const project = projectResponse.ok ? await projectResponse.json() : {};
-          const automationAccess = env.VERCEL_AUTOMATION_BYPASS_SECRET || Object.entries(project.protectionBypass ?? {})
-            .find(([, config]) => config.scope === 'automation-bypass')?.[0];
-          console.log(`Existing Preview automation credential available: ${Boolean(automationAccess)}`);
-          if (!automationAccess) process.exit(0);
-          const hosts = {
-            baseline: 'https://echo-61xgd9qsy-yelihis-projects-892a243a.vercel.app',
-            claims: 'https://echo-97po6yk8e-yelihis-projects-892a243a.vercel.app',
+          const read = (url, token) => fetch(url, {
+            headers: {authorization: `Bearer ${token}`, accept: 'application/json'},
+            redirect: 'error', signal: AbortSignal.timeout(15000),
+          });
+          const vercel = (path) => {
+            const url = new URL(path, 'https://api.vercel.com');
+            if (env.VERCEL_ORG_ID.startsWith('team_')) url.searchParams.set('teamId', env.VERCEL_ORG_ID);
+            return url;
           };
-          for (const [variant, host] of Object.entries(hosts)) {
-            const response = await fetch(new URL('/home', host), {
-              redirect: 'manual',
-              headers: {'x-vercel-protection-bypass': automationAccess},
-            });
-            console.log(`${variant} /home: HTTP ${response.status}, Echo login redirect: ${response.headers.get('location') === '/login'}`);
+          const project = encodeURIComponent(env.VERCEL_PROJECT_ID);
+          const [github, vercelProject, vercelEnv, supabase] = await Promise.all([
+            read(`${env.GITHUB_API_URL}/repos/${env.GITHUB_REPOSITORY}/actions/secrets?per_page=1`, env.GH_TOKEN),
+            read(vercel(`/v9/projects/${project}`), env.VERCEL_TOKEN),
+            read(vercel(`/v10/projects/${project}/env?decrypt=false`), env.VERCEL_TOKEN),
+            read(`https://api.supabase.com/v1/projects/${encodeURIComponent(env.SUPABASE_PROJECT_REF)}`, env.SUPABASE_ACCESS_TOKEN),
+          ]);
+          console.log(`GitHub repository Secrets metadata HTTP: ${github.status}`);
+          console.log(`Vercel project read HTTP: ${vercelProject.status}`);
+          console.log(`Vercel project environment metadata HTTP: ${vercelEnv.status}`);
+          console.log(`Existing Supabase project metadata HTTP: ${supabase.status}`);
+          if (vercelEnv.ok) {
+            const payload = await vercelEnv.json();
+            const preview = (payload.envs ?? []).filter(item => item.target?.includes('preview') && !item.gitBranch);
+            const publicUrl = preview.find(item => item.key === 'NEXT_PUBLIC_SUPABASE_URL');
+            console.log(`Vercel Preview public Supabase config present: ${Boolean(publicUrl &&
+              preview.some(item => item.key === 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'))}`);
+            console.log(`Vercel Preview Supabase admin variable metadata present: ${preview.some(item =>
+              ['SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY'].includes(item.key))}`);
           }
           JS
